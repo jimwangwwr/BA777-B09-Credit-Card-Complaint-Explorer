@@ -47,7 +47,21 @@ Claude Code made all six changes, then checked the new titles for unusual picks 
 
 Follow the same naming logic as before: the course is BA777, and B09 means Cohort B, Team 9. Name and upload it in the way that makes the most sense, but the prompts part still needs to be revised.
 
-Claude Code named the repository `BA777-B09-Credit-Card-Complaint-Explorer` (the same pattern as our notebook file), rewrote this file, created the repository and published the page with GitHub Pages.
+Claude Code named the repository `BA777-B09-Credit-Card-Complaint-Explorer` (the same pattern as our notebook file), rewrote this file and created the repository. Jim uploaded the six files.
+
+**6.**
+> 托好了 然后最后我希望你能把名字改成没有explorer的版本
+
+Done dragging the files in. Finally, I want the name changed to a version without "Explorer".
+
+Claude Code renamed the repository to `BA777-B09-Credit-Card-Complaint`, turned on GitHub Pages and added the links to the notebook.
+
+**7.**
+> 好吧那不用变 变回去吧
+
+OK, then it doesn't need to change. Change it back.
+
+Claude Code renamed the repository back to `BA777-B09-Credit-Card-Complaint-Explorer` and updated the links in the README, this file and the notebook.
 
 ## Questions asked along the way
 
@@ -56,3 +70,5 @@ These did not change the page, but they are part of the conversation:
 - front end 是什么 (What is the front end?)
 - 我想知道prompts是什么 (What are "prompts"?)
 - 我想知道你给我打开的这两个哪个是真的 还是两个都是 (Of the two pages you opened for me, which one is the real one, or are both?)
+- 我要拖所有的文件是嘛一共6个 (Do I drag all the files? Six in total?)
+- 我想知道这个explorer在这个标题的作用是什么 (What does "Explorer" do in the title?)

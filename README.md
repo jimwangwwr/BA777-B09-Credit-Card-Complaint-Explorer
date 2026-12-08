@@ -1,4 +1,4 @@
-# BA777 B09 Credit Card Complaint Explorer
+# BA777-B09-Credit-Card-Complaint-Explorer
 
 BA777 final project front end, Team B09 (Cohort B, Team 9).
 
