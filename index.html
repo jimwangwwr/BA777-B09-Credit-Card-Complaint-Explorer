@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Credit Card Complaint Explorer | Team B09</title>
+<style>
+  :root {
+    --navy: #1F4E79; --orange: #E07B24; --grey: #9AA5B1; --grey-light: #D5DBE1;
+    --ink: #1d2733; --ink-2: #4a5563; --ink-3: #6b7684; --line: #e3e7ec; --bg: #f6f7f9; --card: #fff;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--ink); background: var(--bg); }
+  header { background: linear-gradient(135deg, #17395a 0%, var(--navy) 60%, #2a6496 100%); color: #fff; padding: 30px 32px 26px; }
+  .wrap { max-width: 1320px; }
+  header .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: #b9cde0; }
+  header h1 { margin: 4px 0 6px; font-size: 32px; letter-spacing: -0.4px; line-height: 1.15; }
+  header p { margin: 0 0 20px; color: #dce7f1; max-width: 760px; font-size: 16px; }
+  .hero { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; max-width: 980px; }
+  .hero div { background: rgba(255, 255, 255, .09); border: 1px solid rgba(255, 255, 255, .16); border-radius: 10px; padding: 12px 14px; }
+  .hero b { display: block; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.3px; }
+  .hero span { font-size: 13px; color: #c9d9e8; }
+  .tabbar { position: sticky; top: 0; z-index: 5; background: rgba(255, 255, 255, .96); backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--line); box-shadow: 0 1px 6px rgba(29, 39, 51, .06); padding: 0 32px; }
+  nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  nav::-webkit-scrollbar { display: none; }
+  nav button { border: 0; background: none; padding: 13px 16px 11px; font: inherit; font-weight: 600; color: var(--ink-3);
+    border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; flex: none; }
+  nav button[aria-selected="true"] { color: var(--navy); border-bottom-color: var(--navy); }
+  nav button:hover { color: var(--ink); }
+  main { padding: 24px 32px 40px; max-width: 1384px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 18px; align-items: end; margin-bottom: 18px; }
+  .controls label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--ink-3);
+    text-transform: uppercase; letter-spacing: .4px; }
+  select { font: inherit; font-size: 15px; padding: 7px 10px; min-width: 260px; border: 1px solid #c8d0d8; border-radius: 6px;
+    background: var(--card); color: var(--ink); }
+  .answers { margin-left: auto; font-size: 13px; color: var(--ink-3); }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px;
+    box-shadow: 0 1px 2px rgba(29, 39, 51, .04); border-top: 3px solid var(--navy); }
+  .kpi .label { font-size: 13px; color: var(--ink-2); }
+  .kpi .value { font-size: 30px; font-weight: 700; color: var(--ink); margin: 2px 0; font-variant-numeric: tabular-nums; letter-spacing: -0.3px; }
+  .kpi .delta { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: var(--ink);
+    background: #eef2f6; border-radius: 999px; padding: 2px 9px 2px 7px; margin: 2px 0 4px; font-variant-numeric: tabular-nums; }
+  .kpi .delta .ar { font-size: 10px; color: var(--ink-2); }
+  .kpi .sub { font-size: 13px; color: var(--ink-3); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px 14px; min-width: 0;
+    box-shadow: 0 1px 2px rgba(29, 39, 51, .04); }
+  .card.wide { grid-column: 1 / -1; }
+  .card h3 { margin: 0 0 4px; font-size: 17px; line-height: 1.3; letter-spacing: -0.1px; }
+  .card .note { margin: 0 0 8px; font-size: 13px; color: var(--ink-3); }
+  .more { margin-top: 8px; border: 1px solid #c8d0d8; background: var(--card); color: var(--navy); font: inherit; font-size: 13px;
+    font-weight: 600; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+  .more:hover { background: #eef3f8; }
+  @keyframes growUp { from { transform: scaleY(0); } }
+  @keyframes growRight { from { transform: scaleX(0); } }
+  @keyframes draw { from { stroke-dashoffset: 1; } }
+  @keyframes fadeIn { from { opacity: 0; } }
+  .chart .bar-up, .chart .bar-right { transform-box: fill-box; }
+  .chart .bar-up { transform-origin: 50% 100%; animation: growUp .5s cubic-bezier(.2, .7, .2, 1) both; }
+  .chart .bar-right { transform-origin: 0 50%; animation: growRight .5s cubic-bezier(.2, .7, .2, 1) both; }
+  .chart .ln { stroke-dasharray: 1; animation: draw .7s ease-out both; }
+  .chart .pt, .chart .val { animation: fadeIn .4s ease-out .25s both; }
+  @media (prefers-reduced-motion: reduce) { .chart * { animation: none !important; } }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--ink-2); margin: 4px 0 6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart text { font-size: 12px; fill: var(--ink-3); font-family: inherit; }
+  .chart text.lab { fill: var(--ink-2); }
+  .chart text.val { fill: var(--ink); font-variant-numeric: tabular-nums; }
+  details { margin-top: 6px; font-size: 13px; }
+  details summary { cursor: pointer; color: var(--navy); }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--ink-2); font-weight: 600; cursor: default; }
+  th.sortable { cursor: pointer; }
+  th.sortable:hover { color: var(--navy); }
+  tr.hl td { background: #eef3f8; font-weight: 600; }
+  .tablewrap { max-height: 460px; overflow: auto; }
+  #tip { position: fixed; pointer-events: none; background: #1d2733; color: #fff; font-size: 13px; padding: 7px 10px;
+    border-radius: 6px; opacity: 0; transition: opacity .08s; z-index: 10; max-width: 320px; line-height: 1.35; }
+  #tip b { font-weight: 600; }
+  .muted { color: var(--ink-3); }
+  footer { background: #17293b; color: #b7c4d1; font-size: 13px; padding: 28px 32px 32px; }
+  footer .cols { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 32px; max-width: 1320px; }
+  footer h4 { margin: 0 0 8px; color: #fff; font-size: 13px; letter-spacing: .3px; }
+  footer ul { margin: 0; padding-left: 18px; } footer li { margin-bottom: 4px; }
+  footer a { color: #fff; }
+  footer code { color: #dce7f1; }
+  footer .team { list-style: none; padding: 0; }
+  footer .small { margin-top: 20px; color: #8597a8; max-width: 1320px; }
+  @media (max-width: 900px) {
+    .kpis { grid-template-columns: 1fr 1fr; } .grid { grid-template-columns: 1fr; } .hero { grid-template-columns: 1fr 1fr; }
+    header, .tabbar, main, footer { padding-left: 16px; padding-right: 16px; } select { min-width: 200px; }
+    header h1 { font-size: 26px; } footer .cols { grid-template-columns: 1fr; gap: 20px; }
+  }
+  @media (max-width: 600px) { nav { gap: 0; } nav button { padding: 12px 9px 10px; font-size: 14px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="eyebrow">BA777 · Team B09 (Cohort B, Team 9) · CFPB complaints 2020 to 2025</div>
+    <h1>Credit Card Complaint Explorer</h1>
+    <p>Pick a company, a state, an issue or a customer group and compare it with everyone else.
+      Every number comes from the same cleaned BigQuery table as our notebook.</p>
+    <div class="hero" id="hero"></div>
+  </div>
+</header>
+<div class="tabbar">
+  <nav role="tablist">
+    <button role="tab" data-tab="company" aria-selected="true">Company</button>
+    <button role="tab" data-tab="state" aria-selected="false">State</button>
+    <button role="tab" data-tab="issue" aria-selected="false">Issue</button>
+    <button role="tab" data-tab="groups" aria-selected="false">Customer groups</button>
+  </nav>
+</div>
+
+<main>
+  <!-- COMPANY -->
+  <section id="tab-company">
+    <div class="controls">
+      <label>Company<select id="co-pick"></select></label>
+      <label>Compare with<select id="co-comp"></select></label>
+      <div class="answers">Follows notebook Q5 to Q8</div>
+    </div>
+    <div class="kpis" id="co-kpis"></div>
+    <div class="grid">
+      <div class="card"><h3 id="co-years-t"></h3><p class="note" id="co-years-note"></p><div class="chart" id="co-years"></div></div>
+      <div class="card"><h3 id="co-mb-t"></h3>
+        <p class="note">Money back on purchase disputes, by year: share of closed purchase disputes closed with monetary relief. Years with fewer than 30 closed disputes are left out.</p>
+        <div class="legend" id="co-mb-leg"></div><div class="chart" id="co-mb"></div></div>
+      <div class="card"><h3 id="co-mix-t"></h3><p class="note">What customers complain about: share of each one's complaints, top 8 issues of the selected company.</p>
+        <div class="legend" id="co-mix-leg"></div><div class="chart" id="co-mix"></div></div>
+      <div class="card"><h3 id="co-close-t"></h3><p class="note">How complaints were closed: share of closed complaints with each response type.</p>
+        <div class="legend" id="co-close-leg"></div><div class="chart" id="co-close"></div></div>
+    </div>
+  </section>
+
+  <!-- STATE -->
+  <section id="tab-state" hidden>
+    <div class="controls">
+      <label>State or area<select id="st-pick"></select></label>
+      <div class="answers">Follows notebook Q12</div>
+    </div>
+    <div class="kpis" id="st-kpis"></div>
+    <div class="grid">
+      <div class="card"><h3 id="st-year-t"></h3><p class="note">Complaints per 100,000 residents, by year. Population from U.S. Census estimates (NST-EST2025).</p>
+        <div class="legend" id="st-year-leg"></div><div class="chart" id="st-year"></div></div>
+      <div class="card"><h3 id="st-mix-t"></h3><p class="note">What residents complain about: share of complaints, top 8 issues of the selected state.</p>
+        <div class="legend" id="st-mix-leg"></div><div class="chart" id="st-mix"></div></div>
+      <div class="card wide"><h3 id="st-rank-t"></h3>
+        <p class="note">Complaints per 100,000 residents per year, 2020 to 2025, for 50 states, DC and Puerto Rico. 2,450 complaints with no state, a military code or another territory are left out.</p>
+        <div class="chart" id="st-rank"></div><button class="more" id="st-more"></button></div>
+    </div>
+  </section>
+
+  <!-- ISSUE -->
+  <section id="tab-issue" hidden>
+    <div class="controls">
+      <label>Issue<select id="is-pick"></select></label>
+      <div class="answers">Follows notebook Q1 to Q4 and Q6</div>
+    </div>
+    <div class="kpis" id="is-kpis"></div>
+    <div class="grid">
+      <div class="card"><h3 id="is-years-t"></h3><p class="note">Complaints per year, card issuers and credit bureaus. Credit bureaus = Equifax, Experian and TransUnion.</p>
+        <div class="legend" id="is-years-leg"></div><div class="chart" id="is-years"></div></div>
+      <div class="card"><h3 id="is-share-t"></h3><p class="note" id="is-share-note"></p><div class="chart" id="is-share"></div></div>
+      <div class="card wide" id="is-sub-card"><h3 id="is-sub-t"></h3><p class="note">Purchase disputes by sub-issue: share of purchase disputes each year (notebook Q3).</p>
+        <div class="legend" id="is-sub-leg"></div><div class="chart" id="is-sub"></div></div>
+      <div class="card wide"><h3 id="is-table-t"></h3>
+        <p class="note">Companies with 30+ complaints on this issue. Rates use only complaints with a known answer. Click a column to sort.</p>
+        <div class="tablewrap" id="is-table"></div></div>
+    </div>
+  </section>
+
+  <!-- GROUPS -->
+  <section id="tab-groups" hidden>
+    <div class="controls">
+      <label>Customer group<select id="gr-pick"></select></label>
+      <div class="answers">Follows notebook Q11</div>
+    </div>
+    <div class="kpis" id="gr-kpis"></div>
+    <div class="grid">
+      <div class="card wide"><h3 id="gr-dots-t"></h3>
+        <p class="note" id="gr-note"></p>
+        <div class="legend" id="gr-leg"></div><div class="chart" id="gr-dots"></div></div>
+      <div class="card wide"><h3 id="gr-mix-t"></h3><p class="note">What each group complains about: share of each group's complaints, top 8 issues of the selected group.</p>
+        <div class="legend" id="gr-mix-leg"></div><div class="chart" id="gr-mix"></div></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="cols">
+    <div>
+      <h4>About the data</h4>
+      <ul>
+        <li>Source: CFPB Consumer Complaint Database, credit card complaints received 2020 to 2025 (general-purpose and store cards), cleaned in BigQuery
+          (table <code>ba777-group9.team9.complaints_clean</code>). State population: U.S. Census Bureau, NST-EST2025.</li>
+        <li>Answered on time = "Yes" out of "Yes" + "No". Response shares use complaints closed with an explanation, non-monetary relief or monetary relief.</li>
+        <li>Rates are shown only when they rest on 30 or more complaints, the same rule as our notebook. Companies with fewer than 100 complaints in total are grouped as "All other companies".</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Team B09</h4>
+      <ul class="team">
+        <li>Jim: project manager, data cleaning, Q1, Q3, Q12</li>
+        <li>Dhruv: Q2, Q4</li>
+        <li>Mia: Q6, Q7</li>
+        <li>Ricardo: Q5, Q8</li>
+        <li>Daniel: Q9, Q10, Q11</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Our other work</h4>
+      <ul class="team">
+        <li><a href="https://us-east-1.online.tableau.com/#/site/msbafall2026/workbooks/6202353/views" target="_blank" rel="noopener">Tableau dashboard</a> (MSBA Tableau Cloud sign-in)</li>
+        <li>Notebook: B09-Credit-Card-Complaint-Priorities.ipynb, in our submission</li>
+      </ul>
+    </div>
+  </div>
+  <div class="small">Front end built by Team B09 with Claude Code (AI-built). Prompts and project files are in our submission.</div>
+</footer>
+
+<div id="tip" role="tooltip"></div>
+<script src="data.js"></script>
+<script>
+"use strict";
+const C = { navy: "#1F4E79", orange: "#E07B24", grey: "#9AA5B1", greyLight: "#D5DBE1", line: "#e3e7ec" };
+const Y = DATA.years, NY = Y.length;
+const MIN = 30;
+const ISS = DATA.issues, COS = DATA.companies, STS = DATA.states;
+const PURCHASE = ISS.findIndex(i => i.name === "Problem with a purchase shown on your statement");
+const fmtInt = n => n == null ? "–" : Math.round(n).toLocaleString("en-US");
+const pct = (x, d = 1) => x == null ? "–" : (100 * x).toFixed(d) + "%";
+const ratio = (a, b) => b >= MIN ? a / b : null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// ---------- aggregation ----------
+function sumRows(rows, pred) {
+  const s = { n: 0, ty: 0, tn: 0, ex: 0, nm: 0, mo: 0 };
+  for (const r of rows) if (pred(r)) { s.n += r[3]; s.ty += r[4]; s.tn += r[5]; s.ex += r[6]; s.nm += r[7]; s.mo += r[8]; }
+  s.known = s.ex + s.nm + s.mo; return s;
+}
+function sumPurchase(pred) {
+  const s = { n: 0, ex: 0, nm: 0, mo: 0 };
+  for (const r of DATA.purchase) if (pred(r)) { s.n += r[3]; s.ex += r[4]; s.nm += r[5]; s.mo += r[6]; }
+  s.known = s.ex + s.nm + s.mo; return s;
+}
+// a "who" is a set of company indexes, or null for all companies
+const inWho = (who, ci) => who == null || who.has(ci);
+
+// ---------- tooltip ----------
+const tip = $("tip");
+function showTip(html, ev) {
+  tip.innerHTML = html; tip.style.opacity = 1;
+  const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = ev.clientX + pad, y = ev.clientY + pad;
+  if (x + w > innerWidth - 8) x = ev.clientX - w - pad;
+  if (y + h > innerHeight - 8) y = ev.clientY - h - pad;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+const hideTip = () => { tip.style.opacity = 0; };
+
+// ---------- svg helpers ----------
+const NS = "http://www.w3.org/2000/svg";
+function svgEl(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e); return e;
+}
+// round axis: the smallest step of 1, 2 or 5 x 10^k that needs 5 or fewer gridline steps
+function niceAxis(v) {
+  if (!(v > 0)) return { max: 1, n: 4 };
+  let p = Math.pow(10, Math.floor(Math.log10(v / 5)));
+  for (;;) {
+    for (const m of [1, 2, 5]) { const step = m * p, n = Math.ceil(v / step - 1e-9); if (n <= 5) return { max: n * step, n: Math.max(n, 1) }; }
+    p *= 10;
+  }
+}
+// bar with the data end rounded (r) and the baseline end square
+function barPath(x, y, w, h, r, dir) {
+  r = Math.max(0, Math.min(r, (dir === "up" ? w : h) / 2, dir === "up" ? h : w));
+  if (dir === "up") return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+  return `M${x},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h - r}Q${x + w},${y + h} ${x + w - r},${y + h}H${x}Z`;
+}
+function legend(el, series) {
+  el.innerHTML = series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join("");
+}
+function tableHTML(head, rows) {
+  return `<table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>` +
+    rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("") + "</tbody></table>";
+}
+function withTable(el, svg, head, rows) {
+  el.innerHTML = ""; el.appendChild(svg);
+  const d = document.createElement("details");
+  d.innerHTML = `<summary>See the numbers</summary>${tableHTML(head, rows)}`;
+  el.appendChild(d);
+}
+
+// vertical columns; series stacked if more than one
+function columns(el, { labels, series, fmt, tipFn }) {
+  const W = Math.max(320, el.clientWidth || 560), H = 240, m = { l: 52, r: 8, t: 14, b: 26 };
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" });
+  const tot = labels.map((_, i) => series.reduce((a, s) => a + (s.values[i] || 0), 0));
+  const ax = niceAxis(Math.max(...tot) * 1.03), max = ax.max, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const yv = v => m.t + ih - (v / max) * ih;
+  for (let k = 0; k <= ax.n; k++) {
+    const v = max * k / ax.n, y = yv(v);
+    svgEl("line", { x1: m.l, x2: W - m.r, y1: y, y2: y, stroke: C.line, "stroke-width": 1 }, svg);
+    svgEl("text", { x: m.l - 8, y: y + 4, "text-anchor": "end" }, svg).textContent = v === 0 ? "0" : fmt(v);
+  }
+  const band = iw / labels.length, bw = Math.min(46, band * 0.6);
+  labels.forEach((lab, i) => {
+    const x = m.l + band * i + (band - bw) / 2;
+    let base = 0;
+    const top = series.map((s, k) => (s.values[i] || 0) > 0 ? k : -1).filter(k => k >= 0).pop();
+    series.forEach((s, k) => {
+      const v = s.values[i] || 0; if (v <= 0) return;
+      const y0 = yv(base), y1 = yv(base + v), gap = k > 0 && base > 0 ? 2 : 0;
+      svgEl("path", { d: barPath(x, y1, bw, Math.max(0, y0 - y1 - gap), k === top ? 4 : 0, "up"), fill: s.color, class: "bar-up", style: `animation-delay:${i * 45}ms` }, svg);
+      base += v;
+    });
+    svgEl("text", { x: x + bw / 2, y: H - 8, "text-anchor": "middle", class: "lab" }, svg).textContent = lab;
+    const hit = svgEl("rect", { x: m.l + band * i, y: m.t, width: band, height: ih, fill: "transparent" }, svg);
+    hit.addEventListener("mousemove", ev => showTip(tipFn(i), ev)); hit.addEventListener("mouseleave", hideTip);
+  });
+  withTable(el, svg, ["Year", ...series.map(s => s.name), ...(series.length > 1 ? ["Total"] : [])],
+    labels.map((l, i) => [l, ...series.map(s => fmtInt(s.values[i])), ...(series.length > 1 ? [fmtInt(tot[i])] : [])]));
+}
+
+// grouped horizontal bars: cats x series
+function hbars(el, { cats, series, fmt, max: fixedMax, tipFn, rowH = 22, highlight, labelW = 190 }) {
+  const W = Math.max(320, el.clientWidth || 560), ns = series.length;
+  const bh = ns > 1 ? 9 : 14, groupH = Math.max(rowH, ns * (bh + 2) + 8);
+  const m = { l: Math.min(labelW, W * 0.42), r: 56, t: 4, b: 22 }, H = m.t + m.b + cats.length * groupH;
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" });
+  const ax = fixedMax ? { max: fixedMax, n: 4 } : niceAxis(Math.max(...series.flatMap(s => s.values.map(v => v || 0))) * 1.06), max = ax.max;
+  const iw = W - m.l - m.r, xv = v => m.l + (v / max) * iw;
+  for (let k = 0; k <= ax.n; k++) {
+    const v = max * k / ax.n, x = xv(v);
+    svgEl("line", { x1: x, x2: x, y1: m.t, y2: H - m.b, stroke: C.line, "stroke-width": 1 }, svg);
+    svgEl("text", { x, y: H - 6, "text-anchor": "middle" }, svg).textContent = v === 0 ? "0" : fmt(v);
+  }
+  cats.forEach((cat, i) => {
+    const gy = m.t + i * groupH, inner = ns * bh + (ns - 1) * 2, y0 = gy + (groupH - inner) / 2;
+    const lab = svgEl("text", { x: m.l - 8, y: gy + groupH / 2 + 4, "text-anchor": "end", class: "lab" }, svg);
+    lab.textContent = cat; if (highlight && highlight(i)) lab.setAttribute("style", "font-weight:700;fill:#1d2733");
+    series.forEach((s, k) => {
+      const v = s.values[i], y = y0 + k * (bh + 2);
+      if (v == null) { svgEl("text", { x: m.l + 4, y: y + bh - 1, style: "font-size:11px" }, svg).textContent = "fewer than 30"; return; }
+      const col = typeof s.color === "function" ? s.color(i) : s.color;
+      svgEl("path", { d: barPath(m.l, y, Math.max(0, xv(v) - m.l), bh, 4, "right"), fill: col, class: "bar-right", style: `animation-delay:${Math.min(i, 12) * 30}ms` }, svg);
+      if (k === 0 || ns === 1) svgEl("text", { x: xv(v) + 5, y: y + bh - 1, class: "val" }, svg).textContent = fmt(v);
+    });
+    const hit = svgEl("rect", { x: 0, y: gy, width: W, height: groupH, fill: "transparent" }, svg);
+    hit.addEventListener("mousemove", ev => showTip(tipFn(i), ev)); hit.addEventListener("mouseleave", hideTip);
+  });
+  withTable(el, svg, ["", ...series.map(s => s.name)], cats.map((c, i) => [esc(c), ...series.map(s => fmt(s.values[i]))]));
+}
+
+// line chart with crosshair; values may contain null (gap)
+function lines(el, { labels, series, fmt, min0 = true, tipFn }) {
+  const W = Math.max(320, el.clientWidth || 560), H = 240, m = { l: 52, r: 16, t: 14, b: 26 };
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" });
+  const all = series.flatMap(s => s.values).filter(v => v != null);
+  const ax = niceAxis((all.length ? Math.max(...all) : 1) * 1.04), max = ax.max, min = 0;
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const xv = i => m.l + (labels.length === 1 ? iw / 2 : iw * i / (labels.length - 1));
+  const yv = v => m.t + ih - ((v - min) / (max - min)) * ih;
+  for (let k = 0; k <= ax.n; k++) {
+    const v = min + (max - min) * k / ax.n, y = yv(v);
+    svgEl("line", { x1: m.l, x2: W - m.r, y1: y, y2: y, stroke: C.line, "stroke-width": 1 }, svg);
+    svgEl("text", { x: m.l - 8, y: y + 4, "text-anchor": "end" }, svg).textContent = v === 0 ? "0" : fmt(v);
+  }
+  labels.forEach((l, i) => svgEl("text", { x: xv(i), y: H - 8, "text-anchor": "middle", class: "lab" }, svg).textContent = l);
+  series.forEach(s => {
+    let d = "", pen = false;
+    s.values.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? "L" : "M") + xv(i) + "," + yv(v); pen = true; });
+    svgEl("path", { d, fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round", pathLength: 1, class: "ln" }, svg);
+    s.values.forEach((v, i) => { if (v != null) svgEl("circle", { cx: xv(i), cy: yv(v), r: 3.5, fill: s.color, stroke: "#fff", "stroke-width": 1.5, class: "pt" }, svg); });
+  });
+  const cross = svgEl("line", { y1: m.t, y2: m.t + ih, stroke: "#9aa5b1", "stroke-width": 1, opacity: 0 }, svg);
+  const hit = svgEl("rect", { x: m.l, y: m.t, width: iw, height: ih, fill: "transparent" }, svg);
+  hit.addEventListener("mousemove", ev => {
+    const r = svg.getBoundingClientRect(), sx = (ev.clientX - r.left) * W / r.width;
+    const i = Math.max(0, Math.min(labels.length - 1, Math.round((sx - m.l) / iw * (labels.length - 1))));
+    cross.setAttribute("x1", xv(i)); cross.setAttribute("x2", xv(i)); cross.setAttribute("opacity", 1);
+    showTip(tipFn(i), ev);
+  });
+  hit.addEventListener("mouseleave", () => { cross.setAttribute("opacity", 0); hideTip(); });
+  withTable(el, svg, ["Year", ...series.map(s => s.name)], labels.map((l, i) => [l, ...series.map(s => fmt(s.values[i]))]));
+}
+
+function kpis(el, items) {
+  el.innerHTML = items.map(k => `<div class="kpi"><div class="label">${k.label}</div><div class="value">${k.value}</div>${k.delta || ""}<div class="sub">${k.sub || ""}</div></div>`).join("");
+}
+// a pill under a KPI value: how far it is above or below the comparison, in words as well as an arrow
+function delta(a, b, name, pp = true) {
+  if (a == null || b == null) return "";
+  const d = pp ? (a - b) * 100 : a - b, unit = pp ? " pts" : "";
+  if (Math.abs(d) < 0.05) return `<div class="delta"><span class="ar">●</span>Same as ${esc(low(name))}</div>`;
+  return `<div class="delta"><span class="ar">${d > 0 ? "▲" : "▼"}</span>${Math.abs(d).toFixed(1)}${unit} ${d > 0 ? "above" : "below"} ${esc(low(name))}</div>`;
+}
+// ---------- finding titles ----------
+const low = n => /^All /.test(n) ? "all " + n.slice(4) : n;
+const setT = (id, s) => { $(id).textContent = s; };
+function cmpWords(a, b) { // "12.3 points above" / "about the same as"
+  const d = (a - b) * 100;
+  return Math.abs(d) < 1 ? "about the same as" : `${Math.abs(d).toFixed(1)} points ${d > 0 ? "above" : "below"}`;
+}
+function changeWords(what, a, b, f) { // "rose from 1,962 in 2020 to 4,138 in 2025"
+  const r = b / a;
+  if (r > 0.95 && r < 1.05) return `${what} held steady at about ${f((a + b) / 2)} from 2020 to 2025`;
+  return `${what} ${r >= 1.05 ? "rose" : "fell"} from ${f(a)} in 2020 to ${f(b)} in 2025`;
+}
+const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+const pctAuto = v => pct(v, v < 0.1 ? 1 : 0);
+// the issue whose share is most above the comparison; falls back to the top issue
+function mixTitle(rows, nameA, nameB, where) {
+  const best = rows.reduce((m, d) => (d.sa - d.sb) > (m.sa - m.sb) ? d : m, rows[0]);
+  if (best && best.sa - best.sb >= 0.02) {
+    const d = best.sa < 0.1 || best.sb < 0.1 ? 1 : 0;
+    return `"${best.name}" is a bigger share of complaints ${where(nameA)} than ${where(low(nameB))}: ${pct(best.sa, d)} vs ${pct(best.sb, d)}`;
+  }
+  return `The top issue ${where(nameA)} is "${rows[0].name}", at ${pctAuto(rows[0].sa)} of complaints`;
+}
+// ---------- header numbers ----------
+(function hero() {
+  const yr = Y.map((_, y) => sumRows(DATA.company, r => r[2] === y).n);
+  const named = COS.filter(c => c.name !== "All other companies").length;
+  $("hero").innerHTML = [[fmtInt(DATA.total), "credit card complaints, 2020 to 2025"], [(yr[NY - 1] / yr[0]).toFixed(1) + "×", "as many complaints in 2025 as in 2020"],
+    [named, "companies with 100+ complaints"], [STS.length, "states, DC and Puerto Rico"]]
+    .map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join("");
+})();
+
+// ======================= COMPANY TAB =======================
+const coPick = $("co-pick"), coComp = $("co-comp");
+(function fillCompanies() {
+  const groups = [["Card issuers and others", c => !c.bureau && c.name !== "All other companies"], ["Credit bureaus", c => c.bureau]];
+  let html = "";
+  for (const [g, f] of groups) {
+    html += `<optgroup label="${g}">` + COS.map((c, i) => [c, i]).filter(([c]) => f(c))
+      .sort((a, b) => a[0].name.localeCompare(b[0].name))
+      .map(([c, i]) => `<option value="${i}">${esc(c.name)} (${fmtInt(c.total)})</option>`).join("") + "</optgroup>";
+  }
+  coPick.innerHTML = html;
+  coComp.innerHTML = `<option value="all">All companies</option><option value="issuers">All card issuers (no credit bureaus)</option>` +
+    COS.map((c, i) => [c, i]).filter(([c]) => c.name !== "All other companies").sort((a, b) => a[0].name.localeCompare(b[0].name))
+      .map(([c, i]) => `<option value="${i}">${esc(c.name)}</option>`).join("");
+  coPick.value = COS.findIndex(c => c.name === "Bank of America");
+  coComp.value = "all";
+})();
+function compWho() {
+  const v = coComp.value;
+  if (v === "all") return { who: null, name: "All companies" };
+  if (v === "issuers") return { who: new Set(COS.map((c, i) => c.bureau ? -1 : i).filter(i => i >= 0)), name: "All card issuers" };
+  return { who: new Set([+v]), name: COS[+v].name };
+}
+// money-back rank among companies with 300+ closed purchase disputes (notebook Q6)
+const MB_RANK = (() => {
+  const out = [];
+  COS.forEach((c, i) => {
+    if (c.name === "All other companies") return;
+    const s = sumPurchase(r => r[0] === i);
+    if (s.known >= 300) out.push({ i, rate: s.mo / s.known });
+  });
+  return out.sort((a, b) => b.rate - a.rate);
+})();
+
+function renderCompany() {
+  const ci = +coPick.value, co = COS[ci], me = new Set([ci]), comp = compWho();
+  const A = sumRows(DATA.company, r => r[0] === ci), B = sumRows(DATA.company, r => inWho(comp.who, r[0]));
+  const yearsA = Y.map((_, y) => sumRows(DATA.company, r => r[0] === ci && r[2] === y).n);
+  const pA = sumPurchase(r => r[0] === ci), pB = sumPurchase(r => inWho(comp.who, r[0]));
+  const rank = MB_RANK.findIndex(x => x.i === ci);
+  const tA = A.ty + A.tn, tB = B.ty + B.tn, same = comp.who && comp.who.size === 1 && comp.who.has(ci);
+  const dl = (a, b) => same ? "" : delta(a, b, comp.name);
+  kpis($("co-kpis"), [
+    { label: "Complaints, 2020 to 2025", value: fmtInt(A.n),
+      sub: yearsA[0] > 0 ? `${fmtInt(yearsA[5])} in 2025, ${(yearsA[5] / yearsA[0]).toFixed(1)}× 2020` : `${fmtInt(yearsA[5])} in 2025` },
+    { label: "Answered on time", value: pct(ratio(A.ty, tA)), delta: dl(ratio(A.ty, tA), ratio(B.ty, tB)), sub: `${esc(comp.name)}: ${pct(ratio(B.ty, tB))}` },
+    { label: "Closed with only an explanation", value: pct(ratio(A.ex, A.known)), delta: dl(ratio(A.ex, A.known), ratio(B.ex, B.known)), sub: `${esc(comp.name)}: ${pct(ratio(B.ex, B.known))}` },
+    { label: "Money back on purchase disputes", value: pct(ratio(pA.mo, pA.known)), delta: dl(ratio(pA.mo, pA.known), ratio(pB.mo, pB.known)),
+      sub: (rank >= 0 ? `Rank ${rank + 1} of ${MB_RANK.length} companies with 300+ closed disputes. ` : (pA.known < MIN ? "Fewer than 30 closed disputes. " : "")) +
+           `${esc(comp.name)}: ${pct(ratio(pB.mo, pB.known))}` },
+  ]);
+  // complaints per year
+  const yearsAll = Y.map((_, y) => sumRows(DATA.company, r => r[2] === y).n);
+  setT("co-years-t", yearsA[0] > 0 ? changeWords(`${co.name} complaints`, yearsA[0], yearsA[5], fmtInt) : `${co.name} had ${fmtInt(yearsA[5])} complaints in 2025`);
+  $("co-years-note").textContent = `Complaints per year. All companies together had ${(yearsAll[5] / yearsAll[0]).toFixed(1)}× as many in 2025 as in 2020.` +
+    (co.bureau ? " A credit bureau: almost all of its complaints are about credit reports." : " Hover a bar for its share of all complaints that year.");
+  columns($("co-years"), { labels: Y, series: [{ name: co.name, color: C.navy, values: yearsA }], fmt: v => v >= 1000 ? +(v / 1000).toFixed(1) + "K" : v,
+    tipFn: i => `<b>${esc(co.name)}, ${Y[i]}</b><br>${fmtInt(yearsA[i])} complaints<br>${pct(yearsA[i] / yearsAll[i])} of all complaints that year` });
+  // money back by year
+  const mbA = Y.map((_, y) => { const s = sumPurchase(r => r[0] === ci && r[2] === y); return { v: ratio(s.mo, s.known), k: s.known }; });
+  const mbB = Y.map((_, y) => { const s = sumPurchase(r => inWho(comp.who, r[0]) && r[2] === y); return { v: ratio(s.mo, s.known), k: s.known }; });
+  const mbSeries = [{ name: co.name, color: C.navy, values: mbA.map(d => d.v) }, { name: comp.name, color: C.grey, values: mbB.map(d => d.v) }];
+  legend($("co-mb-leg"), mbSeries);
+  { const a = ratio(pA.mo, pA.known), b = ratio(pB.mo, pB.known);
+    setT("co-mb-t", a == null ? `${co.name} had fewer than 30 closed purchase disputes` :
+      `${co.name} gave money back on ${pct(a)} of purchase disputes` + (same || b == null ? "" : `, ${cmpWords(a, b)} ${low(comp.name)}`)); }
+  lines($("co-mb"), { labels: Y, series: mbSeries, fmt: v => pct(v, 0),
+    tipFn: i => `<b>${Y[i]}</b><br>${esc(co.name)}: ${pct(mbA[i].v)} <span class="muted">(${fmtInt(mbA[i].k)} closed)</span><br>` +
+                `${esc(comp.name)}: ${pct(mbB[i].v)} <span class="muted">(${fmtInt(mbB[i].k)} closed)</span>` });
+  // issue mix
+  const byIssue = ISS.map((_, ii) => ({ ii, a: sumRows(DATA.company, r => r[0] === ci && r[1] === ii).n, b: sumRows(DATA.company, r => inWho(comp.who, r[0]) && r[1] === ii).n }))
+    .sort((x, y) => y.a - x.a).slice(0, 8);
+  const mixSeries = [{ name: co.name, color: C.navy, values: byIssue.map(d => d.a / A.n) }, { name: comp.name, color: C.grey, values: byIssue.map(d => d.b / B.n) }];
+  legend($("co-mix-leg"), mixSeries);
+  setT("co-mix-t", same ? `The top issue at ${co.name} is "${ISS[byIssue[0].ii].short}", at ${pctAuto(byIssue[0].a / A.n)} of complaints` :
+    mixTitle(byIssue.map(d => ({ name: ISS[d.ii].short, sa: d.a / A.n, sb: d.b / B.n })), co.name, comp.name, n => "at " + n));
+  hbars($("co-mix"), { cats: byIssue.map(d => ISS[d.ii].short), series: mixSeries, fmt: v => pct(v, v < 0.1 ? 1 : 0),
+    tipFn: i => `<b>${esc(ISS[byIssue[i].ii].short)}</b><br>${esc(co.name)}: ${pct(byIssue[i].a / A.n)} (${fmtInt(byIssue[i].a)})<br>${esc(comp.name)}: ${pct(byIssue[i].b / B.n)} (${fmtInt(byIssue[i].b)})` });
+  // closing types
+  const types = [["Explanation only", "ex"], ["Non-monetary relief", "nm"], ["Monetary relief (money back)", "mo"]];
+  const clSeries = [{ name: co.name, color: C.navy, values: types.map(t => ratio(A[t[1]], A.known)) }, { name: comp.name, color: C.grey, values: types.map(t => ratio(B[t[1]], B.known)) }];
+  legend($("co-close-leg"), clSeries);
+  { const a = ratio(A.ex, A.known), b = ratio(B.ex, B.known);
+    setT("co-close-t", a == null ? `${co.name} had fewer than 30 closed complaints` :
+      `${co.name} closed ${pct(a)} of complaints with only an explanation` + (same || b == null ? "" : `, ${cmpWords(a, b)} ${low(comp.name)}`)); }
+  hbars($("co-close"), { cats: types.map(t => t[0]), series: clSeries, fmt: v => pct(v, 0), max: 1, rowH: 34,
+    tipFn: i => `<b>${types[i][0]}</b><br>${esc(co.name)}: ${pct(clSeries[0].values[i])} of ${fmtInt(A.known)}<br>${esc(comp.name)}: ${pct(clSeries[1].values[i])} of ${fmtInt(B.known)}` });
+}
+
+// ======================= STATE TAB =======================
+const stPick = $("st-pick");
+stPick.innerHTML = STS.map((s, i) => `<option value="${i}">${esc(s.name)}</option>`).join("");
+stPick.value = STS.findIndex(s => s.code === "MA");
+const ST_TOT = STS.map((_, si) => { const n = Y.map(() => 0); for (const r of DATA.state) if (r[0] === si) n[r[2]] += r[3]; return n; });
+const POP_TOT = Y.map((_, y) => STS.reduce((a, s) => a + s.pop[y], 0));
+const NAT = Y.map((_, y) => ST_TOT.reduce((a, n) => a + n[y], 0));
+const NAT_RATE = 1e5 * NAT.reduce((a, b) => a + b) / POP_TOT.reduce((a, b) => a + b);
+const ST_RATE = STS.map((s, si) => 1e5 * ST_TOT[si].reduce((a, b) => a + b) / s.pop.reduce((a, b) => a + b));
+const ST_ORDER = STS.map((_, i) => i).sort((a, b) => ST_RATE[b] - ST_RATE[a]);
+
+function renderState() {
+  const si = +stPick.value, s = STS[si], tot = ST_TOT[si], n = tot.reduce((a, b) => a + b);
+  const rate = ST_RATE[si], rank = ST_ORDER.indexOf(si) + 1;
+  const r25 = 1e5 * tot[5] / s.pop[5], nat25 = 1e5 * NAT[5] / POP_TOT[5];
+  kpis($("st-kpis"), [
+    { label: "Complaints per 100,000 residents per year", value: rate.toFixed(1), delta: delta(rate, NAT_RATE, "all 52 areas", false), sub: `All 52 areas: ${NAT_RATE.toFixed(1)} (${(rate / NAT_RATE).toFixed(2)}× the national rate)` },
+    { label: "Rank among 52 areas", value: `${rank}`, sub: rank <= 15 ? "In the top 15" : "1 = most complaints per resident" },
+    { label: "Per 100,000 residents in 2025", value: r25.toFixed(1), delta: delta(r25, nat25, "all 52 areas", false), sub: `All 52 areas: ${nat25.toFixed(1)}` },
+    { label: "Complaints, 2020 to 2025", value: fmtInt(n), sub: `${fmtInt(tot[5])} in 2025` },
+  ]);
+  const ySeries = [{ name: s.name, color: C.navy, values: Y.map((_, y) => 1e5 * tot[y] / s.pop[y]) },
+                   { name: "All 52 areas", color: C.grey, values: Y.map((_, y) => 1e5 * NAT[y] / POP_TOT[y]) }];
+  legend($("st-year-leg"), ySeries);
+  { const above = Y.filter((_, y) => ySeries[0].values[y] > ySeries[1].values[y]).length;
+    setT("st-year-t", above === NY ? `${s.name} was above the rate for all 52 areas in every year from 2020 to 2025` :
+      above === 0 ? `${s.name} was below the rate for all 52 areas in every year from 2020 to 2025` :
+      `${s.name} was above the rate for all 52 areas in ${above} of ${NY} years`); }
+  lines($("st-year"), { labels: Y, series: ySeries, fmt: v => v.toFixed(0),
+    tipFn: i => `<b>${Y[i]}</b><br>${esc(s.name)}: ${ySeries[0].values[i].toFixed(1)} <span class="muted">(${fmtInt(tot[i])} complaints)</span><br>All 52 areas: ${ySeries[1].values[i].toFixed(1)}` });
+  const mix = ISS.map((_, ii) => {
+    let a = 0, b = 0; for (const r of DATA.state) if (r[1] === ii) { b += r[3]; if (r[0] === si) a += r[3]; }
+    return { ii, a, b };
+  }).sort((x, y) => y.a - x.a).slice(0, 8);
+  const natN = NAT.reduce((a, b) => a + b);
+  const mixSeries = [{ name: s.name, color: C.navy, values: mix.map(d => d.a / n) }, { name: "All 52 areas", color: C.grey, values: mix.map(d => d.b / natN) }];
+  legend($("st-mix-leg"), mixSeries);
+  setT("st-mix-t", mixTitle(mix.map(d => ({ name: ISS[d.ii].short, sa: d.a / n, sb: d.b / natN })), s.name, "All 52 areas",
+    x => "in " + (x === "District of Columbia" ? "the " + x : x)));
+  hbars($("st-mix"), { cats: mix.map(d => ISS[d.ii].short), series: mixSeries, fmt: v => pct(v, v < 0.1 ? 1 : 0),
+    tipFn: i => `<b>${esc(ISS[mix[i].ii].short)}</b><br>${esc(s.name)}: ${pct(mix[i].a / n)} (${fmtInt(mix[i].a)})<br>All 52 areas: ${pct(mix[i].b / natN)}` });
+  setT("st-rank-t", rank === 1 ? `${s.name} has the most complaints per resident of all 52 areas, at ${rate.toFixed(1)} per 100,000 a year` :
+    rank === STS.length ? `${s.name} has the fewest complaints per resident of all 52 areas, at ${rate.toFixed(1)} per 100,000 a year` :
+    `${s.name} ranks ${ordinal(rank)} of 52 at ${rate.toFixed(1)} complaints per 100,000 residents a year`);
+  drawRank(si);
+}
+let stAll = false;
+$("st-more").addEventListener("click", () => { stAll = !stAll; drawRank(+stPick.value); });
+function drawRank(si) {
+  const order = stAll ? [...ST_ORDER] : ST_ORDER.slice(0, 10).concat(ST_ORDER.indexOf(si) >= 10 ? [si] : []);
+  $("st-more").textContent = stAll ? "Show the top 10 only" : "Show all 52 areas";
+  hbars($("st-rank"), { cats: order.map(i => `${ST_ORDER.indexOf(i) + 1}. ${STS[i].name}`), rowH: stAll ? 17 : 22, labelW: 180,
+    series: [{ name: "Complaints per 100,000 residents per year", color: k => order[k] === si ? C.orange : C.navy, values: order.map(i => ST_RATE[i]) }],
+    fmt: v => v.toFixed(1), highlight: k => order[k] === si,
+    tipFn: k => `<b>${ST_ORDER.indexOf(order[k]) + 1}. ${esc(STS[order[k]].name)}</b><br>${ST_RATE[order[k]].toFixed(1)} complaints per 100,000 residents per year<br>${fmtInt(ST_TOT[order[k]].reduce((a, b) => a + b))} complaints, 2020 to 2025` });
+}
+
+// ======================= ISSUE TAB =======================
+const isPick = $("is-pick");
+isPick.innerHTML = ISS.map((s, i) => `<option value="${i}">${esc(s.short)}${s.priority ? " (priority issue)" : ""}</option>`).join("");
+isPick.value = PURCHASE;
+let isSort = { key: "n", dir: -1 };
+const ALL_MO = (() => { const t = sumRows(DATA.company, () => true); return t.mo / t.known; })();
+
+function renderIssue() {
+  const ii = +isPick.value, iss = ISS[ii];
+  const all = sumRows(DATA.company, r => r[1] === ii);
+  const yrIss = Y.map((_, y) => sumRows(DATA.company, r => r[1] === ii && r[2] === y && !COS[r[0]].bureau).n);
+  const yrBur = Y.map((_, y) => sumRows(DATA.company, r => r[1] === ii && r[2] === y && COS[r[0]].bureau).n);
+  const yrAll = Y.map((_, y) => sumRows(DATA.company, r => r[2] === y).n);
+  const bur = yrBur.reduce((a, b) => a + b);
+  kpis($("is-kpis"), [
+    { label: "Complaints, 2020 to 2025", value: fmtInt(all.n), sub: `${pct(all.n / DATA.total)} of all ${fmtInt(DATA.total)} complaints` },
+    { label: "2025 compared with 2020", value: (yrIss[0] + yrBur[0]) > 0 ? ((yrIss[5] + yrBur[5]) / (yrIss[0] + yrBur[0])).toFixed(1) + "×" : "–",
+      sub: `${fmtInt(yrIss[0] + yrBur[0])} in 2020, ${fmtInt(yrIss[5] + yrBur[5])} in 2025` },
+    { label: "Sent to credit bureaus", value: pct(bur / all.n), sub: `${fmtInt(bur)} complaints to Equifax, Experian or TransUnion` },
+    { label: "Money back (monetary relief)", value: pct(ratio(all.mo, all.known)), delta: delta(ratio(all.mo, all.known), ALL_MO, "all issues"), sub: `Explanation only: ${pct(ratio(all.ex, all.known))}` },
+  ]);
+  const ys = [{ name: "Card issuers and others", color: C.navy, values: yrIss }, { name: "Credit bureaus", color: C.orange, values: yrBur }];
+  legend($("is-years-leg"), ys);
+  { const t0 = yrIss[0] + yrBur[0], t5 = yrIss[5] + yrBur[5], b5 = t5 ? yrBur[5] / t5 : 0;
+    setT("is-years-t", (t0 > 0 ? changeWords(`Complaints about "${iss.short}"`, t0, t5, fmtInt) : `"${iss.short}" had ${fmtInt(t5)} complaints in 2025`) +
+      (b5 >= 0.2 ? `; credit bureaus got ${pct(b5, 0)} of them in 2025` : "")); }
+  columns($("is-years"), { labels: Y, series: ys, fmt: v => v >= 1000 ? +(v / 1000).toFixed(1) + "K" : v,
+    tipFn: i => `<b>${Y[i]}</b><br>Card issuers and others: ${fmtInt(yrIss[i])}<br>Credit bureaus: ${fmtInt(yrBur[i])}<br>Total: ${fmtInt(yrIss[i] + yrBur[i])}` });
+  const share = Y.map((_, y) => (yrIss[y] + yrBur[y]) / yrAll[y]);
+  $("is-share-note").textContent = `This issue's share of all credit card complaints in each year (notebook Q2).`;
+  setT("is-share-t", `"${iss.short}" went from ${pctAuto(share[0])} of all complaints in 2020 to ${pctAuto(share[5])} in 2025`);
+  lines($("is-share"), { labels: Y, series: [{ name: iss.short, color: C.navy, values: share }], fmt: v => pct(v, v < 0.1 ? 1 : 0),
+    tipFn: i => `<b>${Y[i]}</b><br>${pct(share[i])} of ${fmtInt(yrAll[i])} complaints` });
+  // purchase sub-issues
+  const subCard = $("is-sub-card");
+  subCard.hidden = ii !== PURCHASE;
+  if (ii === PURCHASE) {
+    const colors = [C.navy, C.orange, C.grey];
+    const subSeries = DATA.subs.map((name, k) => ({ name, color: colors[k],
+      values: Y.map((_, y) => { const s = sumPurchase(r => r[1] === k && r[2] === y).n, t = sumPurchase(r => r[2] === y).n; return s / t; }) }));
+    legend($("is-sub-leg"), subSeries);
+    const top = subSeries.reduce((m, x) => x.values[5] > m.values[5] ? x : m);
+    setT("is-sub-t", `"${top.name}" was ${pct(top.values[5], 0)} of purchase disputes in 2025` +
+      (Math.abs(top.values[5] - top.values[0]) < 0.01 ? ", the same as in 2020" : `, ${top.values[5] > top.values[0] ? "up" : "down"} from ${pct(top.values[0], 0)} in 2020`));
+    lines($("is-sub"), { labels: Y, series: subSeries, fmt: v => pct(v, 0),
+      tipFn: i => `<b>${Y[i]}</b><br>` + subSeries.map(s => `${esc(s.name)}: ${pct(s.values[i])}`).join("<br>") });
+  }
+  // company table
+  const rowsT = COS.map((c, ci) => {
+    const s = sumRows(DATA.company, r => r[0] === ci && r[1] === ii);
+    return { name: c.name, n: s.n, share: s.n / all.n, timely: ratio(s.ty, s.ty + s.tn), ex: ratio(s.ex, s.known), mo: ratio(s.mo, s.known), other: c.name === "All other companies" };
+  }).filter(r => r.n >= MIN);
+  { const lead = rowsT.filter(r => !r.other).reduce((m, r) => r.n > m.n ? r : m, { n: -1 });
+    setT("is-table-t", lead.n > 0 ? `${lead.name} had the most complaints on this issue: ${fmtInt(lead.n)}, or ${pct(lead.share)} of the total` : "Companies on this issue"); }
+  const cols = [["name", "Company"], ["n", "Complaints"], ["share", "Share of issue"], ["timely", "Answered on time"], ["ex", "Explanation only"], ["mo", "Money back"]];
+  const draw = () => {
+    const k = isSort.key, d = isSort.dir;
+    rowsT.sort((a, b) => k === "name" ? d * a.name.localeCompare(b.name) : d * ((a[k] ?? -1) - (b[k] ?? -1)));
+    $("is-table").innerHTML = `<table><thead><tr>${cols.map(([key, h]) => `<th class="sortable" data-k="${key}">${h}${isSort.key === key ? (d < 0 ? " ▼" : " ▲") : ""}</th>`).join("")}</tr></thead><tbody>` +
+      rowsT.map(r => `<tr${r.other ? ' class="muted"' : ""}><td>${esc(r.name)}</td><td>${fmtInt(r.n)}</td><td>${pct(r.share)}</td><td>${pct(r.timely)}</td><td>${pct(r.ex)}</td><td>${pct(r.mo)}</td></tr>`).join("") + "</tbody></table>";
+    $("is-table").querySelectorAll("th").forEach(th => th.addEventListener("click", () => {
+      const key = th.dataset.k; isSort = { key, dir: isSort.key === key ? -isSort.dir : (key === "name" ? 1 : -1) }; draw();
+    }));
+  };
+  draw();
+}
+
+// ======================= GROUPS TAB =======================
+const grPick = $("gr-pick");
+grPick.innerHTML = ["Servicemember", "Older American", "Both"].map(g => `<option>${g}</option>`).join("");
+const grLabel = g => g === "Both" ? "Older American Servicemembers" : g + "s";
+function tagSum(g, ii) {
+  const s = { n: 0, ty: 0, tn: 0, ex: 0, nm: 0, mo: 0 };
+  for (const r of DATA.tags) if (r[0] === g && (ii == null || r[1] === ii)) { s.n += r[2]; s.ty += r[3]; s.tn += r[4]; s.ex += r[5]; s.nm += r[6]; s.mo += r[7]; }
+  s.known = s.ex + s.nm + s.mo; return s;
+}
+function renderGroups() {
+  const g = grPick.value, A = tagSum(g), B = tagSum("No tag");
+  const pA = tagSum(g, PURCHASE), pB = tagSum("No tag", PURCHASE);
+  kpis($("gr-kpis"), [
+    { label: `Complaints from ${grLabel(g)}`, value: fmtInt(A.n), sub: `${pct(A.n / DATA.total)} of all complaints` },
+    { label: "Closed with only an explanation", value: pct(ratio(A.ex, A.known)), delta: delta(ratio(A.ex, A.known), ratio(B.ex, B.known), "no tag"), sub: `No tag: ${pct(ratio(B.ex, B.known))}` },
+    { label: "Money back, all complaints", value: pct(ratio(A.mo, A.known)), delta: delta(ratio(A.mo, A.known), ratio(B.mo, B.known), "no tag"), sub: `No tag: ${pct(ratio(B.mo, B.known))}` },
+    { label: "Money back on purchase disputes", value: pct(ratio(pA.mo, pA.known)), delta: delta(ratio(pA.mo, pA.known), ratio(pB.mo, pB.known), "no tag"), sub: `No tag: ${pct(ratio(pB.mo, pB.known))}` },
+  ]);
+  const minN = g === "Both" ? 200 : 500;
+  const items = ISS.map((_, ii) => ({ ii, a: tagSum(g, ii), b: tagSum("No tag", ii) })).filter(d => d.a.known >= minN)
+    .map(d => ({ ...d, va: d.a.ex / d.a.known, vb: d.b.ex / d.b.known })).sort((x, y) => y.vb - x.vb);
+  const higher = items.filter(d => d.va > d.vb).length;
+  const k = higher * 2 >= items.length ? higher : items.length - higher, word = higher * 2 >= items.length ? "more" : "less";
+  setT("gr-dots-t", `${grLabel(g)} were closed with only an explanation ${word} often than no-tag complaints on ${k === items.length ? "all " + k : k + " of the " + items.length} issues`);
+  const big = items.reduce((m, d) => Math.abs(d.va - d.vb) > Math.abs(m.va - m.vb) ? d : m, items[0]);
+  $("gr-note").textContent = `Closed with only an explanation, inside the same issue. Issues with ${minN}+ closed complaints from ${grLabel(g)}.` +
+    (big ? ` Biggest gap: "${ISS[big.ii].short}", ${pct(big.va)} vs ${pct(big.vb)}.` : "") + ` Tags are optional, so some of these customers are in the no-tag group.`;
+  const ds = [{ name: grLabel(g), color: C.orange }, { name: "No tag", color: C.navy }];
+  legend($("gr-leg"), ds);
+  dots($("gr-dots"), items.map(d => ISS[d.ii].short), [items.map(d => d.va), items.map(d => d.vb)], ds,
+    i => `<b>${esc(ISS[items[i].ii].short)}</b><br>${esc(grLabel(g))}: ${pct(items[i].va)} of ${fmtInt(items[i].a.known)}<br>No tag: ${pct(items[i].vb)} of ${fmtInt(items[i].b.known)}<br>Gap: ${((items[i].va - items[i].vb) * 100).toFixed(1)} points`);
+  const mix = ISS.map((_, ii) => ({ ii, a: tagSum(g, ii).n, b: tagSum("No tag", ii).n })).sort((x, y) => y.a - x.a).slice(0, 8);
+  const ms = [{ name: grLabel(g), color: C.orange, values: mix.map(d => d.a / A.n) }, { name: "No tag", color: C.navy, values: mix.map(d => d.b / B.n) }];
+  legend($("gr-mix-leg"), ms);
+  setT("gr-mix-t", mixTitle(mix.map(d => ({ name: ISS[d.ii].short, sa: d.a / A.n, sb: d.b / B.n })), grLabel(g), "no-tag customers", x => "from " + x));
+  hbars($("gr-mix"), { cats: mix.map(d => ISS[d.ii].short), series: ms, fmt: v => pct(v, v < 0.1 ? 1 : 0),
+    tipFn: i => `<b>${esc(ISS[mix[i].ii].short)}</b><br>${esc(grLabel(g))}: ${pct(mix[i].a / A.n)}<br>No tag: ${pct(mix[i].b / B.n)}` });
+}
+// dot plot: two values per row joined by a thin connector
+function dots(el, cats, vals, series, tipFn) {
+  const W = Math.max(320, el.clientWidth || 900), rowH = 26, m = { l: Math.min(210, W * 0.4), r: 24, t: 6, b: 24 };
+  const H = m.t + m.b + cats.length * rowH, svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" });
+  const allv = vals.flat(), lo = Math.floor(Math.min(...allv) * 10) / 10, hi = Math.ceil(Math.max(...allv) * 10) / 10;
+  const iw = W - m.l - m.r, xv = v => m.l + (v - lo) / (hi - lo) * iw;
+  for (let v = lo; v <= hi + 1e-9; v += 0.05) {
+    svgEl("line", { x1: xv(v), x2: xv(v), y1: m.t, y2: H - m.b, stroke: C.line }, svg);
+    svgEl("text", { x: xv(v), y: H - 6, "text-anchor": "middle" }, svg).textContent = pct(v, 0);
+  }
+  cats.forEach((c, i) => {
+    const y = m.t + i * rowH + rowH / 2;
+    svgEl("text", { x: m.l - 10, y: y + 4, "text-anchor": "end", class: "lab" }, svg).textContent = c;
+    svgEl("line", { x1: xv(vals[0][i]), x2: xv(vals[1][i]), y1: y, y2: y, stroke: C.greyLight, "stroke-width": 2, class: "pt" }, svg);
+    [1, 0].forEach(k => svgEl("circle", { cx: xv(vals[k][i]), cy: y, r: 5.5, fill: series[k].color, stroke: "#fff", "stroke-width": 2, class: "pt" }, svg));
+    const hit = svgEl("rect", { x: 0, y: y - rowH / 2, width: W, height: rowH, fill: "transparent" }, svg);
+    hit.addEventListener("mousemove", ev => showTip(tipFn(i), ev)); hit.addEventListener("mouseleave", hideTip);
+  });
+  withTable(el, svg, ["Issue", ...series.map(s => s.name)], cats.map((c, i) => [esc(c), pct(vals[0][i]), pct(vals[1][i])]));
+}
+
+// ======================= TABS & WIRING =======================
+const RENDER = { company: renderCompany, state: renderState, issue: renderIssue, groups: renderGroups };
+let current = "company";
+function show(tab) {
+  current = tab;
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
+  for (const t in RENDER) $("tab-" + t).hidden = t !== tab;
+  RENDER[tab]();
+  history.replaceState(null, "", "#" + tab);
+}
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => show(b.dataset.tab)));
+coPick.addEventListener("change", renderCompany); coComp.addEventListener("change", renderCompany);
+stPick.addEventListener("change", renderState); isPick.addEventListener("change", renderIssue); grPick.addEventListener("change", renderGroups);
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => RENDER[current](), 150); });
+show(RENDER[location.hash.slice(1)] ? location.hash.slice(1) : "company");
+window.addEventListener("hashchange", () => { const t = location.hash.slice(1); if (RENDER[t]) show(t); });
+</script>
+</body>
+</html>
